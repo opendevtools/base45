@@ -71,7 +71,14 @@ fn decode_intl(input: &[u8]) -> Result<Vec<u8>, DecodeError> {
         output.extend_from_slice(&xy);
     }
     match remainder {
-        [_first, _second] => output.push((d(*_first)? as u32 + (d(*_second)? as u32 * SIZE)) as u8),
+        [_first, _second] => {
+            let v = d(*_first)? as u32 + (d(*_second)? as u32 * SIZE);
+            if v <= (u8::MAX as u32) {
+                output.push(v as u8);
+            } else {
+                return Err(DecodeError);
+            }
+        }
         [] => {}
         _ => return Err(DecodeError),
     }

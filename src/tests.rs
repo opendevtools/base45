@@ -18,6 +18,24 @@ fn decode_fail_out_of_range() {
 }
 
 #[test]
+fn decode_fail_out_of_range_two_char() {
+    // A trailing 2-character group decodes to a single byte, so its value must
+    // be in 0..=255. "ZZ" is 35 + 35 * 45 = 1610, which is out of range and is
+    // never produced by `encode`, so it must be rejected rather than truncated
+    // to `1610 as u8 == 74`.
+    assert!(decode("ZZ").is_err());
+    // Highest possible 2-character value: "::" is 44 + 44 * 45 = 2024.
+    assert!(decode("::").is_err());
+    // Boundary: 255 ("U5" = 30 + 5 * 45) is valid, 256 ("V5" = 31 + 5 * 45) is not.
+    assert_eq!(decode("U5").unwrap(), b"\xff");
+    assert!(decode("V5").is_err());
+    // Every single byte must still round-trip after the range check is added.
+    for b in 0u8..=255 {
+        assert_eq!(decode(encode([b])).unwrap(), vec![b]);
+    }
+}
+
+#[test]
 fn encode_hello() {
     assert_eq!(encode("Hello!!"), "%69 VD92EX0")
 }
